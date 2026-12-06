@@ -51,6 +51,18 @@ def _put(path: str, payload: dict) -> dict:
         return json.loads(resp.read().decode())
 
 
+def _ptbs_html(problem_to_be_solved: str, outcome: str) -> str:
+    """Format Problem to be Solved and Outcome as Aha!-compatible HTML."""
+    parts = []
+    if problem_to_be_solved:
+        parts.append(
+            f"<p><strong>Problem to be Solved:</strong> {problem_to_be_solved}</p>"
+        )
+    if outcome:
+        parts.append(f"<p><strong>Outcome:</strong> {outcome}</p>")
+    return "".join(parts)
+
+
 @mcp.tool()
 def list_products() -> list[dict]:
     """List all Aha! products. Returns id, name, reference_prefix."""
@@ -111,11 +123,21 @@ def add_initiative_to_epic(epic_id: str, initiative_id: str) -> dict:
 
 
 @mcp.tool()
-def create_epic(product_id: str, name: str, description: str = "") -> dict:
+def create_epic(
+    product_id: str,
+    name: str,
+    problem_to_be_solved: str = "",
+    outcome: str = "",
+) -> dict:
     """Create a new Epic in Aha! for the given product_id."""
     epic = _post(
         f"/products/{product_id}/epics",
-        {"epic": {"name": name, "description": description}},
+        {
+            "epic": {
+                "name": name,
+                "description": _ptbs_html(problem_to_be_solved, outcome),
+            }
+        },
     )["epic"]
     return {
         "id": epic["id"],
@@ -128,7 +150,8 @@ def create_epic(product_id: str, name: str, description: str = "") -> dict:
 @mcp.tool()
 def update_epic(
     epic_id: str,
-    description: str = "",
+    problem_to_be_solved: str = "",
+    outcome: str = "",
     initiative_id: str = "",
     goal_id: str = "",
 ) -> dict:
@@ -137,6 +160,7 @@ def update_epic(
     Pass the internal Aha! id (not the reference_num) for each field.
     """
     payload: dict = {}
+    description = _ptbs_html(problem_to_be_solved, outcome)
     if description:
         payload["description"] = description
     if initiative_id:
@@ -157,11 +181,15 @@ def update_epic(
 def create_feature(
     release_id: str,
     name: str,
-    description: str = "",
+    problem_to_be_solved: str = "",
+    outcome: str = "",
     epic_id: str = "",
 ) -> dict:
     """Create a new Feature in a release. Optionally link to an Epic via epic_id."""
-    feature: dict = {"name": name, "description": description}
+    feature: dict = {
+        "name": name,
+        "description": _ptbs_html(problem_to_be_solved, outcome),
+    }
     if epic_id:
         feature["epic"] = {"id": epic_id}
     feat = _post(f"/releases/{release_id}/features", {"feature": feature})["feature"]
@@ -176,11 +204,13 @@ def create_feature(
 @mcp.tool()
 def update_feature(
     feature_id: str,
-    description: str = "",
+    problem_to_be_solved: str = "",
+    outcome: str = "",
     epic_id: str = "",
 ) -> dict:
     """Update an existing Feature. Set description and/or link to an Epic."""
     payload: dict = {}
+    description = _ptbs_html(problem_to_be_solved, outcome)
     if description:
         payload["description"] = description
     if epic_id:
