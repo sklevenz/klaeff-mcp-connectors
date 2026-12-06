@@ -3,12 +3,14 @@
 
 import json
 import urllib.request
+
 from mcp.server.fastmcp import FastMCP
+
 from shared.config import require_env
 
-_token     = require_env("AHA_API_KEY")
+_token = require_env("AHA_API_KEY")
 _subdomain = require_env("AHA_SUBDOMAIN")
-BASE_URL   = f"https://{_subdomain}.aha.io/api/v1"
+BASE_URL = f"https://{_subdomain}.aha.io/api/v1"
 
 mcp = FastMCP(
     "klaeff-aha-connector",
@@ -26,9 +28,7 @@ def _headers() -> dict:
 
 
 def _get(path: str) -> dict:
-    req = urllib.request.Request(
-        f"{BASE_URL}{path}", headers=_headers(), method="GET"
-    )
+    req = urllib.request.Request(f"{BASE_URL}{path}", headers=_headers(), method="GET")
     with urllib.request.urlopen(req, timeout=15) as resp:
         return json.loads(resp.read().decode())
 
@@ -83,9 +83,10 @@ def list_epics(product_id: str) -> list[dict]:
 @mcp.tool()
 def create_epic(product_id: str, name: str, description: str = "") -> dict:
     """Create a new Epic in Aha! for the given product_id."""
-    epic = _post(f"/products/{product_id}/epics", {
-        "epic": {"name": name, "description": {"body": description}}
-    })["epic"]
+    epic = _post(
+        f"/products/{product_id}/epics",
+        {"epic": {"name": name, "description": {"body": description}}},
+    )["epic"]
     return {
         "id": epic["id"],
         "reference_num": epic["reference_num"],

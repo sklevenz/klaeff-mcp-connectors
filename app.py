@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: MIT
 
 import os
+
 import uvicorn
 from starlette.applications import Starlette
 
 from aha.connector import mcp as aha_mcp
+
 # from jira.connector import mcp as jira_mcp  # uncomment when ready
 
 HOST = os.environ.get("MCP_HOST", "127.0.0.1")
