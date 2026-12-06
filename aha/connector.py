@@ -202,6 +202,14 @@ def create_feature(
 
 
 @mcp.tool()
+def add_comment_to_feature(feature_id: str, body: str) -> dict:
+    """Add a comment to an existing Feature."""
+    result = _post(f"/features/{feature_id}/comments", {"comment": {"body": body}})
+    comment = result["comment"]
+    return {"id": comment["id"], "body": comment["body"]}
+
+
+@mcp.tool()
 def update_feature(
     feature_id: str,
     problem_to_be_solved: str = "",
