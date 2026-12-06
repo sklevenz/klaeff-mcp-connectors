@@ -45,10 +45,18 @@ def _post(path: str, payload: dict) -> dict:
 @mcp.tool()
 def list_products() -> list[dict]:
     """List all Aha! products. Returns id, name, reference_prefix."""
-    data = _get("/products")
+    results = []
+    page = 1
+    while True:
+        data = _get(f"/products?page={page}&per_page=50")
+        batch = data.get("products", [])
+        if not batch:
+            break
+        results.extend(batch)
+        page += 1
     return [
         {"id": p["id"], "name": p["name"], "reference_prefix": p["reference_prefix"]}
-        for p in data.get("products", [])
+        for p in results
     ]
 
 
