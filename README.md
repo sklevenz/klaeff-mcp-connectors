@@ -1,0 +1,127 @@
+# klaeff-mcp-connectors
+
+MCP connectors for [Joule Work Desktop](https://www.sap.com/products/artificial-intelligence/joule.html),
+built and maintained by **KLAEFF Soft** -- [klaeff.com](https://klaeff.com)
+
+(c) 2026 KLAEFF Soft. Licensed under the [MIT License](LICENSE).
+
+---
+
+## Available Connectors
+
+| Connector | Path | Description |
+|-----------|------|-------------|
+| [aha](./aha/) | `/aha/sse` | Create and manage Epics and Features in Aha! |
+
+---
+
+## Environment Setup
+
+### Prerequisites
+
+- Python 3.10+ (tested with 3.15 / Homebrew)
+- [uv](https://docs.astral.sh/uv/) -- `brew install uv`
+- [Joule Work Desktop](https://www.sap.com/products/artificial-intelligence/joule.html)
+
+### Install
+
+    git clone https://github.com/sklevenz/klaeff-mcp-connectors.git
+    cd klaeff-mcp-connectors
+    uv venv
+    source .venv/bin/activate
+    uv pip install -e .
+
+### Environment Variables
+
+Set in your shell (`~/.zshrc`) or in a `.env` file in the project root:
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `AHA_API_KEY` | yes | Aha! API token -- Settings > Personal > Developer API |
+| `AHA_SUBDOMAIN` | yes | Your Aha! subdomain, e.g. `mycompany` from `mycompany.aha.io` |
+| `MCP_PORT` | no | Server port (default: `8081`) |
+| `MCP_HOST` | no | Server host (default: `127.0.0.1`) |
+
+### Shell Alias
+
+Add to `~/.zshrc`:
+
+    alias klaeff-mcp='source ~/dev/github.com/sklevenz/klaeff-mcp-connectors/.venv/bin/activate && klaeff-mcp'
+
+---
+
+## Running the Server
+
+    klaeff-mcp
+    # INFO: Uvicorn running on http://127.0.0.1:8081
+
+Stop with Ctrl+C.
+
+---
+
+## Registering in Joule Work Desktop
+
+1. Navigation Rail -> Extensions (database icon) -> **Connectors** tab
+2. **+ New** -> **Add Connector**
+3. Add each connector:
+
+| Name | URL |
+|------|-----|
+| Aha! | `http://127.0.0.1:8081/aha/sse` |
+
+4. Activate the connector in a conversation via the connector picker.
+
+---
+
+## Aha! Connector Tools
+
+| Tool | Parameters | Description |
+|------|------------|-------------|
+| `list_products` | -- | List all Aha! products |
+| `list_releases` | `product_id` | List releases for a product |
+| `list_epics` | `product_id` | List epics for a product |
+| `create_epic` | `product_id`, `name`, `description`* | Create a new Epic |
+| `create_feature` | `release_id`, `name`, `description`*, `epic_id`* | Create a new Feature |
+
+*optional
+
+### Example Prompts
+
+    List my Aha! products
+    Show releases for product <id>
+    Create an epic "Mobile Offline Support" in BTP Cloud Core
+    Create a feature "Sync on poor network" in release Q3 2026, link to epic BFP-E-5
+
+---
+
+## Adding a New Connector
+
+1. Create `<name>/` directory with `__init__.py` and `connector.py`
+2. Use `aha/connector.py` as template -- set unique `sse_path` and `message_path`
+3. Add to `app.py`:
+
+       from <name>.connector import mcp as <name>_mcp
+       routes.extend(<name>_mcp.sse_app().routes)
+
+4. Add env vars to `.env` / `~/.zshrc` and document here
+5. Run `uv pip install -e .` and restart
+
+---
+
+## Project Structure
+
+    klaeff-mcp-connectors/
+      aha/
+        __init__.py
+        connector.py    -- FastMCP instance + Aha! tools
+      shared/
+        __init__.py
+        config.py       -- shared env loading
+      app.py            -- combines all connectors, runs uvicorn
+      pyproject.toml
+      README.md
+      LICENSE
+
+---
+
+*KLAEFF Soft -- [klaeff.com](https://klaeff.com)*
