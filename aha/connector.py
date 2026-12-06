@@ -42,6 +42,15 @@ def _post(path: str, payload: dict) -> dict:
         return json.loads(resp.read().decode())
 
 
+def _put(path: str, payload: dict) -> dict:
+    body = json.dumps(payload).encode()
+    req = urllib.request.Request(
+        f"{BASE_URL}{path}", data=body, headers=_headers(), method="PUT"
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode())
+
+
 @mcp.tool()
 def list_products() -> list[dict]:
     """List all Aha! products. Returns id, name, reference_prefix."""
@@ -81,12 +90,57 @@ def list_epics(product_id: str) -> list[dict]:
 
 
 @mcp.tool()
+def list_initiatives(product_id: str) -> list[dict]:
+    """List all initiatives for a product. Returns id, name."""
+    data = _get(f"/products/{product_id}/initiatives")
+    return [{"id": i["id"], "name": i["name"]} for i in data.get("initiatives", [])]
+
+
+@mcp.tool()
+def list_goals(product_id: str) -> list[dict]:
+    """List all goals for a product. Returns id, name."""
+    data = _get(f"/products/{product_id}/goals")
+    return [{"id": g["id"], "name": g["name"]} for g in data.get("goals", [])]
+
+
+@mcp.tool()
 def create_epic(product_id: str, name: str, description: str = "") -> dict:
     """Create a new Epic in Aha! for the given product_id."""
     epic = _post(
         f"/products/{product_id}/epics",
         {"epic": {"name": name, "description": {"body": description}}},
     )["epic"]
+    return {
+        "id": epic["id"],
+        "reference_num": epic["reference_num"],
+        "name": epic["name"],
+        "url": epic.get("url", ""),
+    }
+
+
+@mcp.tool()
+def update_epic(
+    epic_id: str,
+    description: str = "",
+    initiative_id: str = "",
+    goal_id: str = "",
+    feature_id: str = "",
+) -> dict:
+    """
+    Update an existing Epic. Set description, link to initiative, goal, or feature.
+    Pass the internal Aha! id (not the reference_num) for each field.
+    """
+    payload: dict = {}
+    if description:
+        payload["description"] = {"body": description}
+    if initiative_id:
+        payload["initiative_ids"] = [initiative_id]
+    if goal_id:
+        payload["goal_ids"] = [goal_id]
+    if feature_id:
+        payload["feature_ids"] = [feature_id]
+    result = _put(f"/epics/{epic_id}", {"epic": payload})
+    epic = result["epic"]
     return {
         "id": epic["id"],
         "reference_num": epic["reference_num"],
@@ -107,6 +161,28 @@ def create_feature(
     if epic_id:
         feature["epic"] = {"id": epic_id}
     feat = _post(f"/releases/{release_id}/features", {"feature": feature})["feature"]
+    return {
+        "id": feat["id"],
+        "reference_num": feat["reference_num"],
+        "name": feat["name"],
+        "url": feat.get("url", ""),
+    }
+
+
+@mcp.tool()
+def update_feature(
+    feature_id: str,
+    description: str = "",
+    epic_id: str = "",
+) -> dict:
+    """Update an existing Feature. Set description and/or link to an Epic."""
+    payload: dict = {}
+    if description:
+        payload["description"] = {"body": description}
+    if epic_id:
+        payload["epic"] = {"id": epic_id}
+    result = _put(f"/features/{feature_id}", {"feature": payload})
+    feat = result["feature"]
     return {
         "id": feat["id"],
         "reference_num": feat["reference_num"],
