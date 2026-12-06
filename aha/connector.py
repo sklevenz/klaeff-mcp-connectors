@@ -212,12 +212,15 @@ def add_comment_to_feature(feature_id: str, body: str) -> dict:
 @mcp.tool()
 def update_feature(
     feature_id: str,
+    name: str = "",
     problem_to_be_solved: str = "",
     outcome: str = "",
     epic_id: str = "",
 ) -> dict:
-    """Update an existing Feature. Set description and/or link to an Epic."""
+    """Update an existing Feature. Set name, description and/or link to an Epic."""
     payload: dict = {}
+    if name:
+        payload["name"] = name
     description = _ptbs_html(problem_to_be_solved, outcome)
     if description:
         payload["description"] = description
