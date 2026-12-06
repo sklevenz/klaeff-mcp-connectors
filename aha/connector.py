@@ -104,6 +104,13 @@ def list_goals(product_id: str) -> list[dict]:
 
 
 @mcp.tool()
+def add_initiative_to_epic(epic_id: str, initiative_id: str) -> dict:
+    """Link an initiative to an existing Epic."""
+    _post(f"/initiatives/{initiative_id}/epics", {"epic_id": epic_id})
+    return {"epic_id": epic_id, "initiative_id": initiative_id, "status": "linked"}
+
+
+@mcp.tool()
 def create_epic(product_id: str, name: str, description: str = "") -> dict:
     """Create a new Epic in Aha! for the given product_id."""
     epic = _post(
@@ -133,9 +140,9 @@ def update_epic(
     if description:
         payload["description"] = description
     if initiative_id:
-        payload["initiative_id"] = initiative_id
+        payload["initiative"] = initiative_id
     if goal_id:
-        payload["goal_id"] = goal_id
+        payload["goals"] = [goal_id]
     result = _put(f"/epics/{epic_id}", {"epic": payload})
     epic = result["epic"]
     return {
@@ -177,7 +184,7 @@ def update_feature(
     if description:
         payload["description"] = description
     if epic_id:
-        payload["epic"] = {"id": epic_id}
+        payload["epic_id"] = epic_id
     result = _put(f"/features/{feature_id}", {"feature": payload})
     feat = result["feature"]
     return {
