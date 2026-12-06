@@ -103,16 +103,88 @@ def list_epics(product_id: str) -> list[dict]:
 
 @mcp.tool()
 def list_initiatives(product_id: str) -> list[dict]:
-    """List all initiatives for a product. Returns id, name."""
-    data = _get(f"/products/{product_id}/initiatives")
-    return [{"id": i["id"], "name": i["name"]} for i in data.get("initiatives", [])]
+    """
+    List all initiatives for a product with pagination.
+    Returns id, name, description, parent_initiative (id + name if present).
+    """
+    results = []
+    page = 1
+    while True:
+        data = _get(f"/products/{product_id}/initiatives?page={page}&per_page=50")
+        batch = data.get("initiatives", [])
+        if not batch:
+            break
+        results.extend(batch)
+        page += 1
+    return [
+        {
+            "id": i["id"],
+            "name": i["name"],
+            "description": i.get("description", {}).get("body", "")
+            if isinstance(i.get("description"), dict)
+            else i.get("description", ""),
+            "parent_initiative": {
+                "id": i["parent_initiative"]["id"],
+                "name": i["parent_initiative"]["name"],
+            }
+            if i.get("parent_initiative")
+            else None,
+        }
+        for i in results
+    ]
 
 
 @mcp.tool()
 def list_goals(product_id: str) -> list[dict]:
-    """List all goals for a product. Returns id, name."""
-    data = _get(f"/products/{product_id}/goals")
-    return [{"id": g["id"], "name": g["name"]} for g in data.get("goals", [])]
+    """
+    List all goals for a product with pagination.
+    Returns id, name, description, success_metric.
+    """
+    results = []
+    page = 1
+    while True:
+        data = _get(f"/products/{product_id}/goals?page={page}&per_page=50")
+        batch = data.get("goals", [])
+        if not batch:
+            break
+        results.extend(batch)
+        page += 1
+    return [
+        {
+            "id": g["id"],
+            "name": g["name"],
+            "description": g.get("description", {}).get("body", "")
+            if isinstance(g.get("description"), dict)
+            else g.get("description", ""),
+            "effort": g.get("effort", ""),
+        }
+        for g in results
+    ]
+
+
+@mcp.tool()
+def list_initiative_epics(initiative_id: str) -> list[dict]:
+    """
+    List all epics linked to an initiative.
+    Returns id, reference_num, name, product_id.
+    """
+    results = []
+    page = 1
+    while True:
+        data = _get(f"/initiatives/{initiative_id}/epics?page={page}&per_page=50")
+        batch = data.get("epics", [])
+        if not batch:
+            break
+        results.extend(batch)
+        page += 1
+    return [
+        {
+            "id": e["id"],
+            "reference_num": e["reference_num"],
+            "name": e["name"],
+        }
+        for e in results
+    ]
 
 
 @mcp.tool()

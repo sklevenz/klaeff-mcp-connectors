@@ -83,22 +83,39 @@ Stop with Ctrl+C.
 
 ## Aha! Connector Tools
 
+### Read
+
 | Tool | Parameters | Description |
 |------|------------|-------------|
-| `list_products` | -- | List all Aha! products |
-| `list_releases` | `product_id` | List releases for a product |
-| `list_epics` | `product_id` | List epics for a product |
-| `create_epic` | `product_id`, `name`, `description`* | Create a new Epic |
-| `create_feature` | `release_id`, `name`, `description`*, `epic_id`* | Create a new Feature |
+| `list_products` | -- | All products (paginated). Returns id, name, reference_prefix. |
+| `list_releases` | `product_id` | All releases for a product. Returns id, name, release_date. |
+| `list_epics` | `product_id` | All epics for a product. Returns id, reference_num, name. |
+| `list_initiatives` | `product_id` | All initiatives (paginated). Returns id, name, description, parent_initiative. |
+| `list_goals` | `product_id` | All goals (paginated). Returns id, name, description, effort. |
+| `list_initiative_epics` | `initiative_id` | All epics linked to an initiative (paginated). |
+
+### Write
+
+| Tool | Parameters | Description |
+|------|------------|-------------|
+| `create_epic` | `product_id`, `name`, `problem_to_be_solved`*, `outcome`* | Create a new Epic. |
+| `update_epic` | `epic_id`, `problem_to_be_solved`*, `outcome`*, `initiative_id`*, `goal_id`* | Update an Epic. |
+| `add_initiative_to_epic` | `epic_id`, `initiative_id` | Link an initiative to an Epic. |
+| `create_feature` | `release_id`, `name`, `problem_to_be_solved`*, `outcome`*, `epic_id`* | Create a new Feature. |
+| `update_feature` | `feature_id`, `name`*, `problem_to_be_solved`*, `outcome`*, `epic_id`* | Update a Feature. |
+| `add_comment_to_feature` | `feature_id`, `body` | Add a comment to a Feature. |
 
 *optional
 
 ### Example Prompts
 
     List my Aha! products
-    Show releases for product <id>
+    Show all initiatives for Cloud Foundry Runtime
+    List epics linked to initiative <id>
     Create an epic "Mobile Offline Support" in BTP Cloud Core
     Create a feature "Sync on poor network" in release Q3 2026, link to epic BFP-E-5
+    Update epic <id> with problem and outcome text
+    Add a comment to feature <id>
 
 ---
 
