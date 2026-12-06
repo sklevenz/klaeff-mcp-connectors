@@ -101,6 +101,92 @@ def list_epics(product_id: str) -> list[dict]:
     ]
 
 
+def _description_text(raw) -> str:
+    """Extract plain text from an Aha! description field (object or string)."""
+    if isinstance(raw, dict):
+        return raw.get("sanitized_body") or raw.get("body", "")
+    return raw or ""
+
+
+def _workflow_status(raw) -> str:
+    """Extract workflow status name."""
+    if isinstance(raw, dict):
+        return raw.get("name", "")
+    return raw or ""
+
+
+def _comments(resource: str, resource_id: str) -> list[dict]:
+    """Fetch comments for a resource (epics or features)."""
+    data = _get(f"/{resource}/{resource_id}/comments")
+    return [
+        {
+            "author": c.get("user", {}).get("name", ""),
+            "body": _description_text(c.get("body", "")),
+            "created_at": c.get("created_at", ""),
+        }
+        for c in data.get("comments", [])
+    ]
+
+
+@mcp.tool()
+def get_epic(epic_id: str) -> dict:
+    """Get full details of an Epic: description, workflow status, and comments."""
+    epic = _get(f"/epics/{epic_id}")["epic"]
+    return {
+        "id": epic["id"],
+        "reference_num": epic["reference_num"],
+        "name": epic["name"],
+        "description": _description_text(epic.get("description")),
+        "workflow_status": _workflow_status(epic.get("workflow_status")),
+        "url": epic.get("url", ""),
+        "comments": _comments("epics", epic_id),
+    }
+
+
+@mcp.tool()
+def list_features(release_id: str = "", epic_id: str = "") -> list[dict]:
+    """
+    List features for a release or epic (pass at least one).
+    Returns id, reference_num, name, workflow_status.
+    """
+    path = (
+        f"/epics/{epic_id}/features" if epic_id else f"/releases/{release_id}/features"
+    )
+    results = []
+    page = 1
+    while True:
+        data = _get(f"{path}?page={page}&per_page=50")
+        batch = data.get("features", [])
+        if not batch:
+            break
+        results.extend(batch)
+        page += 1
+    return [
+        {
+            "id": f["id"],
+            "reference_num": f["reference_num"],
+            "name": f["name"],
+            "workflow_status": _workflow_status(f.get("workflow_status")),
+        }
+        for f in results
+    ]
+
+
+@mcp.tool()
+def get_feature(feature_id: str) -> dict:
+    """Get full details of a Feature: description, workflow status, and comments."""
+    feat = _get(f"/features/{feature_id}")["feature"]
+    return {
+        "id": feat["id"],
+        "reference_num": feat["reference_num"],
+        "name": feat["name"],
+        "description": _description_text(feat.get("description")),
+        "workflow_status": _workflow_status(feat.get("workflow_status")),
+        "url": feat.get("url", ""),
+        "comments": _comments("features", feature_id),
+    }
+
+
 @mcp.tool()
 def list_initiatives(product_id: str) -> list[dict]:
     """
