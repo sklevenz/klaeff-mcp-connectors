@@ -108,7 +108,7 @@ def create_epic(product_id: str, name: str, description: str = "") -> dict:
     """Create a new Epic in Aha! for the given product_id."""
     epic = _post(
         f"/products/{product_id}/epics",
-        {"epic": {"name": name, "description": {"body": description}}},
+        {"epic": {"name": name, "description": description}},
     )["epic"]
     return {
         "id": epic["id"],
@@ -124,21 +124,18 @@ def update_epic(
     description: str = "",
     initiative_id: str = "",
     goal_id: str = "",
-    feature_id: str = "",
 ) -> dict:
     """
-    Update an existing Epic. Set description, link to initiative, goal, or feature.
+    Update an existing Epic. Set description, link to initiative or goal.
     Pass the internal Aha! id (not the reference_num) for each field.
     """
     payload: dict = {}
     if description:
-        payload["description"] = {"body": description}
+        payload["description"] = description
     if initiative_id:
-        payload["initiative_ids"] = [initiative_id]
+        payload["initiative_id"] = initiative_id
     if goal_id:
-        payload["goal_ids"] = [goal_id]
-    if feature_id:
-        payload["feature_ids"] = [feature_id]
+        payload["goal_id"] = goal_id
     result = _put(f"/epics/{epic_id}", {"epic": payload})
     epic = result["epic"]
     return {
@@ -157,7 +154,7 @@ def create_feature(
     epic_id: str = "",
 ) -> dict:
     """Create a new Feature in a release. Optionally link to an Epic via epic_id."""
-    feature: dict = {"name": name, "description": {"body": description}}
+    feature: dict = {"name": name, "description": description}
     if epic_id:
         feature["epic"] = {"id": epic_id}
     feat = _post(f"/releases/{release_id}/features", {"feature": feature})["feature"]
@@ -178,7 +175,7 @@ def update_feature(
     """Update an existing Feature. Set description and/or link to an Epic."""
     payload: dict = {}
     if description:
-        payload["description"] = {"body": description}
+        payload["description"] = description
     if epic_id:
         payload["epic"] = {"id": epic_id}
     result = _put(f"/features/{feature_id}", {"feature": payload})
