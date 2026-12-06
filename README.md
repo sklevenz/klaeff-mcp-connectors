@@ -19,7 +19,7 @@ built and maintained by **KLAEFF Soft** -- [klaeff.com](https://klaeff.com)
 
 | Connector | Path | Description | Version |
 |-----------|------|-------------|---------|
-| [aha](./aha/) | `/aha/sse` | Create and manage Epics and Features in Aha! | v1.0.0 |
+| [aha](./aha/) | `/aha/sse` | Create and manage Epics and Features in Aha! | v1.1.0 |
 
 ---
 
@@ -125,6 +125,35 @@ Stop with Ctrl+C.
       shared/
         __init__.py
         config.py       -- shared env loading
+      app.py            -- combines all connectors, runs uvicorn
+      pyproject.toml
+      README.md
+      LICENSE
+
+---
+
+*KLAEFF Soft -- [klaeff.com](https://klaeff.com)*
+roject.toml`
+2. Commit, tag, and push:
+
+    ```bash
+    git add -A
+    git commit -m "release: x.y.z"
+    git tag vx.y.z
+    git push
+    git push origin vx.y.z
+    ```
+
+3. Create the GitHub Release (updates the release badge):
+
+    ```bash
+    gh release create vx.y.z --title "vx.y.z" --notes "Short release notes"
+    ```
+
+---
+
+*KLAEFF Soft -- [klaeff.com](https://klaeff.com)*
+ared env loading
       app.py            -- combines all connectors, runs uvicorn
       pyproject.toml
       README.md
