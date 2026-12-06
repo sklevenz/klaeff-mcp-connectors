@@ -19,7 +19,7 @@ built and maintained by **KLAEFF Soft** -- [klaeff.com](https://klaeff.com)
 
 | Connector | Path | Description | Version |
 |-----------|------|-------------|---------|
-| [aha](./aha/) | `/aha/sse` | Create and manage Epics and Features in Aha! | v1.1.0 |
+| [aha](./aha/) | `/aha/sse` | Create and manage Epics and Features in Aha! | v1.2.0 |
 
 ---
 
