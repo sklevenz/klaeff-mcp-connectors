@@ -9,7 +9,7 @@
 
 
 MCP connectors for [Joule Work Desktop](https://www.sap.com/products/artificial-intelligence/joule.html),
-built and maintained by **KLAEFF Soft** -- [klaeff.com](https://klaeff.com)
+built and maintained by **KLAEFF Soft** -- [klaeff.com](http://klaeff.com)
 
 (c) 2026 KLAEFF Soft. Licensed under the [MIT License](LICENSE).
 
@@ -169,4 +169,4 @@ Stop with Ctrl+C.
 
 ---
 
-*KLAEFF Soft -- [klaeff.com](https://klaeff.com)*
+*KLAEFF Soft -- [klaeff.com](http://klaeff.com)*

@@ -1,1 +1,1 @@
-# (c) 2026 KLAEFF Soft -- https://klaeff.com
+# (c) 2026 KLAEFF Soft -- http://klaeff.com

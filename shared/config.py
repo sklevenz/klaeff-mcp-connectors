@@ -1,4 +1,4 @@
-# (c) 2026 KLAEFF Soft -- https://klaeff.com
+# (c) 2026 KLAEFF Soft -- http://klaeff.com
 # SPDX-License-Identifier: MIT
 
 import os
