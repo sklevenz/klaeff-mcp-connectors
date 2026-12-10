@@ -90,6 +90,9 @@ Stop with Ctrl+C.
 | `list_products` | -- | All products (paginated). Returns id, name, reference_prefix. |
 | `list_releases` | `product_id` | All releases for a product. Returns id, name, release_date. |
 | `list_epics` | `product_id` | All epics for a product. Returns id, reference_num, name. |
+| `get_epic` | `epic_id` | Full Epic details: description, workflow status, comments. |
+| `list_features` | `release_id`* or `epic_id`* | All features for a release or epic (paginated). Returns id, reference_num, name, workflow_status. |
+| `get_feature` | `feature_id` | Full Feature details: description, workflow status, comments. |
 | `list_initiatives` | `product_id` | All initiatives (paginated). Returns id, name, description, parent_initiative. |
 | `list_goals` | `product_id` | All goals (paginated). Returns id, name, description, effort. |
 | `list_initiative_epics` | `initiative_id` | All epics linked to an initiative (paginated). |
@@ -149,48 +152,20 @@ Stop with Ctrl+C.
 
 ---
 
-*KLAEFF Soft -- [klaeff.com](https://klaeff.com)*
-roject.toml`
+## Creating a Release
+
+1. Bump the version in `pyproject.toml` and in the connectors table above
 2. Commit, tag, and push:
 
-    ```bash
-    git add -A
-    git commit -m "release: x.y.z"
-    git tag vx.y.z
-    git push
-    git push origin vx.y.z
-    ```
+        git add -A
+        git commit -m "release: x.y.z"
+        git tag vx.y.z
+        git push
+        git push origin vx.y.z
 
 3. Create the GitHub Release (updates the release badge):
 
-    ```bash
-    gh release create vx.y.z --title "vx.y.z" --notes "Short release notes"
-    ```
-
----
-
-*KLAEFF Soft -- [klaeff.com](https://klaeff.com)*
-ared env loading
-      app.py            -- combines all connectors, runs uvicorn
-      pyproject.toml
-      README.md
-      LICENSE
-
----
-
-*KLAEFF Soft -- [klaeff.com](https://klaeff.com)*
-`bash
-    gh release create vx.y.z --title "vx.y.z" --notes "Short release notes"
-    ```
-
----
-
-*KLAEFF Soft -- [klaeff.com](https://klaeff.com)*
-ared env loading
-      app.py            -- combines all connectors, runs uvicorn
-      pyproject.toml
-      README.md
-      LICENSE
+        gh release create vx.y.z --title "vx.y.z" --notes "Short release notes"
 
 ---
 
