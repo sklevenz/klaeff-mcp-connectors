@@ -286,17 +286,16 @@ def create_epic(
     name: str,
     problem_to_be_solved: str = "",
     outcome: str = "",
+    assigned_to_user: str = "",
 ) -> dict:
     """Create a new Epic in Aha! for the given product_id."""
-    epic = _post(
-        f"/products/{product_id}/epics",
-        {
-            "epic": {
-                "name": name,
-                "description": _ptbs_html(problem_to_be_solved, outcome),
-            }
-        },
-    )["epic"]
+    payload: dict = {
+        "name": name,
+        "description": _ptbs_html(problem_to_be_solved, outcome),
+    }
+    if assigned_to_user:
+        payload["assigned_to_user"] = assigned_to_user
+    epic = _post(f"/products/{product_id}/epics", {"epic": payload})["epic"]
     return {
         "id": epic["id"],
         "reference_num": epic["reference_num"],
@@ -312,6 +311,7 @@ def update_epic(
     outcome: str = "",
     initiative_id: str = "",
     goal_id: str = "",
+    assigned_to_user: str = "",
 ) -> dict:
     """
     Update an existing Epic. Set description, link to initiative or goal.
@@ -325,6 +325,8 @@ def update_epic(
         payload["initiative"] = initiative_id
     if goal_id:
         payload["goals"] = [goal_id]
+    if assigned_to_user:
+        payload["assigned_to_user"] = assigned_to_user
     result = _put(f"/epics/{epic_id}", {"epic": payload})
     epic = result["epic"]
     return {
@@ -342,6 +344,7 @@ def create_feature(
     problem_to_be_solved: str = "",
     outcome: str = "",
     epic_id: str = "",
+    assigned_to_user: str = "",
 ) -> dict:
     """Create a new Feature in a release. Optionally link to an Epic via epic_id."""
     feature: dict = {
@@ -350,6 +353,8 @@ def create_feature(
     }
     if epic_id:
         feature["epic"] = {"id": epic_id}
+    if assigned_to_user:
+        feature["assigned_to_user"] = assigned_to_user
     feat = _post(f"/releases/{release_id}/features", {"feature": feature})["feature"]
     return {
         "id": feat["id"],
@@ -374,6 +379,7 @@ def update_feature(
     problem_to_be_solved: str = "",
     outcome: str = "",
     epic_id: str = "",
+    assigned_to_user: str = "",
 ) -> dict:
     """Update an existing Feature. Set name, description and/or link to an Epic."""
     payload: dict = {}
@@ -384,6 +390,8 @@ def update_feature(
         payload["description"] = description
     if epic_id:
         payload["epic_id"] = epic_id
+    if assigned_to_user:
+        payload["assigned_to_user"] = assigned_to_user
     result = _put(f"/features/{feature_id}", {"feature": payload})
     feat = result["feature"]
     return {

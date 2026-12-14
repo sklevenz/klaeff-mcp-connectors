@@ -101,11 +101,11 @@ Stop with Ctrl+C.
 
 | Tool | Parameters | Description |
 |------|------------|-------------|
-| `create_epic` | `product_id`, `name`, `problem_to_be_solved`*, `outcome`* | Create a new Epic. |
-| `update_epic` | `epic_id`, `problem_to_be_solved`*, `outcome`*, `initiative_id`*, `goal_id`* | Update an Epic. |
+| `create_epic` | `product_id`, `name`, `problem_to_be_solved`*, `outcome`*, `assigned_to_user`* | Create a new Epic. |
+| `update_epic` | `epic_id`, `problem_to_be_solved`*, `outcome`*, `initiative_id`*, `goal_id`*, `assigned_to_user`* | Update an Epic. |
 | `add_initiative_to_epic` | `epic_id`, `initiative_id` | Link an initiative to an Epic. |
-| `create_feature` | `release_id`, `name`, `problem_to_be_solved`*, `outcome`*, `epic_id`* | Create a new Feature. |
-| `update_feature` | `feature_id`, `name`*, `problem_to_be_solved`*, `outcome`*, `epic_id`* | Update a Feature. |
+| `create_feature` | `release_id`, `name`, `problem_to_be_solved`*, `outcome`*, `epic_id`*, `assigned_to_user`* | Create a new Feature. |
+| `update_feature` | `feature_id`, `name`*, `problem_to_be_solved`*, `outcome`*, `epic_id`*, `assigned_to_user`* | Update a Feature. |
 | `add_comment_to_feature` | `feature_id`, `body` | Add a comment to a Feature. |
 
 *optional
