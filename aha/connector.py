@@ -84,20 +84,36 @@ def list_products() -> list[dict]:
 @mcp.tool()
 def list_releases(product_id: str) -> list[dict]:
     """List all releases for a product. Returns id, name, release_date."""
-    data = _get(f"/products/{product_id}/releases")
+    results = []
+    page = 1
+    while True:
+        data = _get(f"/products/{product_id}/releases?page={page}&per_page=50")
+        batch = data.get("releases", [])
+        if not batch:
+            break
+        results.extend(batch)
+        page += 1
     return [
         {"id": r["id"], "name": r["name"], "release_date": r.get("release_date")}
-        for r in data.get("releases", [])
+        for r in results
     ]
 
 
 @mcp.tool()
 def list_epics(product_id: str) -> list[dict]:
     """List all epics for a product. Returns id, reference_num, name."""
-    data = _get(f"/products/{product_id}/epics")
+    results = []
+    page = 1
+    while True:
+        data = _get(f"/products/{product_id}/epics?page={page}&per_page=50")
+        batch = data.get("epics", [])
+        if not batch:
+            break
+        results.extend(batch)
+        page += 1
     return [
         {"id": e["id"], "reference_num": e["reference_num"], "name": e["name"]}
-        for e in data.get("epics", [])
+        for e in results
     ]
 
 
