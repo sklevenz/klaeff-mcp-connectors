@@ -1,5 +1,5 @@
 # (c) 2026 KLAEFF Soft -- http://klaeff.com
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
 
 import json
 import urllib.request

@@ -5,6 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "klaeff-mcp-connectors"
 version = "1.5.1"
+license = {file = "LICENSE"}
 requires-python = ">=3.10"
 dependencies = [
     "mcp[cli]>=1.0.0,<2.0.0",
