@@ -19,7 +19,8 @@ built and maintained by **KLAEFF Soft** -- [klaeff.com](http://klaeff.com)
 
 | Connector | Path | Description | Version |
 |-----------|------|-------------|---------|
-| [aha](./aha/) | `/aha/sse` | Create and manage Epics and Features in Aha! | v1.3.0 |
+| [aha](./aha/) | `/aha/sse` | Create and manage Epics and Features in Aha! | v1.4.0 |
+| [jira](./jira/) | `/jira/sse` | Read and write Jira issues, traverse linked tickets | v1.0.0 |
 
 ---
 
@@ -47,6 +48,8 @@ Set in your shell (`~/.zshrc`) or in a `.env` file in the project root:
 |----------|----------|-------------|
 | `AHA_API_KEY` | yes | Aha! API token -- Settings > Personal > Developer API |
 | `AHA_SUBDOMAIN` | yes | Your Aha! subdomain, e.g. `mycompany` from `mycompany.aha.io` |
+| `JIRA_URL` | yes | Base URL of your Jira instance, e.g. `https://jira.tools.sap` |
+| `JIRA_API_KEY` | yes | Jira Personal Access Token (PAT) |
 | `MCP_PORT` | no | Server port (default: `8081`) |
 | `MCP_HOST` | no | Server host (default: `127.0.0.1`) |
 
@@ -76,6 +79,7 @@ Stop with Ctrl+C.
 | Name | URL |
 |------|-----|
 | Aha! | `http://127.0.0.1:8081/aha/sse` |
+| Jira | `http://127.0.0.1:8081/jira/sse` |
 
 4. Activate the connector in a conversation via the connector picker.
 
@@ -96,6 +100,13 @@ Stop with Ctrl+C.
 | `list_initiatives` | `product_id` | All initiatives (paginated). Returns id, name, description, parent_initiative. |
 | `list_goals` | `product_id` | All goals (paginated). Returns id, name, description, effort. |
 | `list_initiative_epics` | `initiative_id` | All epics linked to an initiative (paginated). |
+
+### Links (Aha! → Jira)
+
+| Tool | Parameters | Description |
+|------|------------|-------------|
+| `list_epic_links` | `epic_id` | Jira issue keys linked to an Epic via the native Aha!-Jira integration. |
+| `list_feature_links` | `feature_id` | Jira issue keys linked to a Feature, plus per-requirement Jira keys. |
 
 ### Write
 
@@ -119,6 +130,59 @@ Stop with Ctrl+C.
     Create a feature "Sync on poor network" in release Q3 2026, link to epic BFP-E-5
     Update epic <id> with problem and outcome text
     Add a comment to feature <id>
+    Show the Jira tickets linked to Aha! epic <id>
+
+---
+
+## Jira Connector Tools
+
+### Read
+
+| Tool | Parameters | Description |
+|------|------------|-------------|
+| `ping` | -- | Returns `pong`. Use to verify connectivity. |
+| `get_current_user` | -- | Authenticated Jira user (name, email, key). |
+| `list_projects` | -- | All projects visible to the user (id, key, name, type). |
+| `list_issue_types` | `project_key` | Issue types available for a project. Use before `create_issue`. |
+| `search_issues` | `jql`, `max_results`* | JQL search. Returns key, summary, status, assignee, priority. |
+| `get_issue` | `issue_key` | Full issue details: description, status, assignee, labels, subtasks, links, comments. |
+| `get_issue_links` | `issue_key` | Flat list of all linked issues with link type and direction. |
+| `get_issue_tree` | `issue_key`, `max_depth`* | Recursive link traversal (default depth 2, max 3). Cycle-safe. |
+| `list_transitions` | `issue_key` | Available workflow transitions. Use before `transition_issue`. |
+
+### Write
+
+| Tool | Parameters | Description |
+|------|------------|-------------|
+| `create_issue` | `project_key`, `summary`, `issue_type`*, `description`*, `assignee`*, `labels`*, `priority`* | Create a new issue. |
+| `update_issue` | `issue_key`, `summary`*, `description`*, `assignee`*, `labels`*, `priority`* | Update fields on an existing issue. |
+| `add_comment` | `issue_key`, `body` | Add a comment to an issue. |
+| `transition_issue` | `issue_key`, `transition_id` | Move an issue to a new workflow status. |
+
+*optional
+
+> **429 handling:** All tools automatically respect the `Retry-After` header on rate-limit responses (up to 4 retries).
+
+### Cross-system Traversal (Aha! → Jira → Engineering)
+
+Typical workflow with both connectors active:
+
+    list_epic_links(<aha_epic_id>)         → ["CFRE-123"]
+    get_issue_tree("CFRE-123", max_depth=2) → CFRE-123
+                                                ├─ implements → BTPCP-456
+                                                │     └─ blocks → BTPCP-789
+                                                └─ relates to → CF-101
+
+### Example Prompts
+
+    List all Jira projects
+    Search for open issues in project CFRE
+    Show full details of CFRE-123
+    What tickets are linked to CFRE-123?
+    Show the full engineering ticket tree for CFRE-123
+    Create a Story "Add rate limiting" in project BTPCP
+    Transition CFRE-123 to "In Review"
+    Add a comment to CF-456
 
 ---
 
@@ -142,6 +206,9 @@ Stop with Ctrl+C.
       aha/
         __init__.py
         connector.py    -- FastMCP instance + Aha! tools
+      jira/
+        __init__.py
+        connector.py    -- FastMCP instance + Jira tools
       shared/
         __init__.py
         config.py       -- shared env loading
