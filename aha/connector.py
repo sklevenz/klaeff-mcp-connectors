@@ -416,3 +416,68 @@ def update_feature(
         "name": feat["name"],
         "url": feat.get("url", ""),
     }
+
+
+# ---------------------------------------------------------------------------
+# Link tools (Aha! → Jira cross-system navigation)
+# ---------------------------------------------------------------------------
+
+def _jira_keys_from_integration_fields(fields: list) -> list[str]:
+    """Extract Jira issue keys from Aha! integration_fields (native Jira integration)."""
+    return [
+        f["value"]
+        for f in fields
+        if f.get("service_name") == "jira" and f.get("name") == "id"
+    ]
+
+
+@mcp.tool()
+def list_epic_links(epic_id: str) -> dict:
+    """
+    List all Jira issues linked to an Aha! Epic via the native Aha!-Jira integration.
+    Returns the Jira issue keys — pass them to get_issue() or get_issue_tree()
+    in the Jira connector to traverse the full engineering ticket tree.
+    """
+    epic = _get(f"/epics/{epic_id}")["epic"]
+    jira_keys = _jira_keys_from_integration_fields(
+        epic.get("integration_fields", [])
+    )
+    return {
+        "epic_id": epic_id,
+        "reference_num": epic.get("reference_num", ""),
+        "name": epic.get("name", ""),
+        "jira_keys": jira_keys,
+    }
+
+
+@mcp.tool()
+def list_feature_links(feature_id: str) -> dict:
+    """
+    List all Jira issues linked to an Aha! Feature (and its requirements)
+    via the native Aha!-Jira integration.
+    Returns Jira keys at feature level and per-requirement — pass them to
+    get_issue() or get_issue_tree() in the Jira connector.
+    """
+    feat = _get(f"/features/{feature_id}")["feature"]
+    jira_keys = _jira_keys_from_integration_fields(
+        feat.get("integration_fields", [])
+    )
+    requirements = [
+        {
+            "id": r["id"],
+            "reference_num": r.get("reference_num", ""),
+            "name": r.get("name", ""),
+            "workflow_status": _workflow_status(r.get("workflow_status")),
+            "jira_keys": _jira_keys_from_integration_fields(
+                r.get("integration_fields", [])
+            ),
+        }
+        for r in feat.get("requirements", [])
+    ]
+    return {
+        "feature_id": feature_id,
+        "reference_num": feat.get("reference_num", ""),
+        "name": feat.get("name", ""),
+        "jira_keys": jira_keys,
+        "requirements": requirements,
+    }

@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -20,7 +22,7 @@ mcp = FastMCP(
 
 
 # ---------------------------------------------------------------------------
-# HTTP helpers
+# HTTP helpers (with 429 / Retry-After handling)
 # ---------------------------------------------------------------------------
 
 def _headers() -> dict:
@@ -31,32 +33,56 @@ def _headers() -> dict:
     }
 
 
-def _get(path: str) -> dict:
+def _get(path: str, _attempt: int = 0) -> dict:
     req = urllib.request.Request(
         f"{_base_url}{path}", headers=_headers(), method="GET"
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        return json.loads(resp.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        if e.code == 429 and _attempt < 4:
+            wait = int(e.headers.get("Retry-After", "10"))
+            time.sleep(wait)
+            return _get(path, _attempt + 1)
+        body = e.read().decode()[:300]
+        raise RuntimeError(f"HTTP {e.code}: {body}") from e
 
 
-def _post(path: str, payload: dict) -> dict:
+def _post(path: str, payload: dict, _attempt: int = 0) -> dict:
     body = json.dumps(payload).encode()
     req = urllib.request.Request(
         f"{_base_url}{path}", data=body, headers=_headers(), method="POST"
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        raw = resp.read()
-        return json.loads(raw.decode()) if raw.strip() else {}
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read()
+            return json.loads(raw.decode()) if raw.strip() else {}
+    except urllib.error.HTTPError as e:
+        if e.code == 429 and _attempt < 4:
+            wait = int(e.headers.get("Retry-After", "10"))
+            time.sleep(wait)
+            return _post(path, payload, _attempt + 1)
+        body_txt = e.read().decode()[:300]
+        raise RuntimeError(f"HTTP {e.code}: {body_txt}") from e
 
 
-def _put(path: str, payload: dict) -> dict:
+def _put(path: str, payload: dict, _attempt: int = 0) -> dict:
     body = json.dumps(payload).encode()
     req = urllib.request.Request(
         f"{_base_url}{path}", data=body, headers=_headers(), method="PUT"
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        raw = resp.read()
-        return json.loads(raw.decode()) if raw.strip() else {}
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read()
+            return json.loads(raw.decode()) if raw.strip() else {}
+    except urllib.error.HTTPError as e:
+        if e.code == 429 and _attempt < 4:
+            wait = int(e.headers.get("Retry-After", "10"))
+            time.sleep(wait)
+            return _put(path, payload, _attempt + 1)
+        body_txt = e.read().decode()[:300]
+        raise RuntimeError(f"HTTP {e.code}: {body_txt}") from e
 
 
 # ---------------------------------------------------------------------------
@@ -134,7 +160,7 @@ def search_issues(jql: str, max_results: int = 50) -> list[dict]:
     """
     Search for issues using JQL. Returns key, summary, status, assignee, issue_type.
     Examples:
-      jql="project=CF AND status='In Progress'"
+      jql="project=CFRE AND status='In Progress'"
       jql="assignee=currentUser() ORDER BY updated DESC"
     """
     results = []
@@ -169,12 +195,13 @@ def search_issues(jql: str, max_results: int = 50) -> list[dict]:
 @mcp.tool()
 def get_issue(issue_key: str) -> dict:
     """
-    Get full details of a Jira issue: summary, description, status, assignee,
-    priority, labels, fix_versions, components, subtasks, and comments.
+    Get full details of a Jira issue including summary, description, status,
+    assignee, priority, labels, fix_versions, components, subtasks, comments,
+    and all linked issues (issuelinks).
     """
     data = _get(
         f"/issue/{issue_key}?fields=summary,description,status,assignee,"
-        "issuetype,priority,labels,comment,subtasks,parent,fixVersions,components"
+        "issuetype,priority,labels,comment,subtasks,parent,fixVersions,components,issuelinks"
     )
     fields = data.get("fields", {})
     comments = [
@@ -193,6 +220,25 @@ def get_issue(issue_key: str) -> dict:
         }
         for s in fields.get("subtasks", [])
     ]
+    links = []
+    for lnk in fields.get("issuelinks", []):
+        lt = lnk.get("type", {})
+        if "outwardIssue" in lnk:
+            linked = lnk["outwardIssue"]
+            label = lt.get("outward", lt.get("name", ""))
+            direction = "outward"
+        else:
+            linked = lnk.get("inwardIssue", {})
+            label = lt.get("inward", lt.get("name", ""))
+            direction = "inward"
+        links.append({
+            "type": lt.get("name", ""),
+            "direction": direction,
+            "label": label,
+            "key": linked.get("key", ""),
+            "summary": linked.get("fields", {}).get("summary", ""),
+            "status": linked.get("fields", {}).get("status", {}).get("name", ""),
+        })
     return {
         "key": data["key"],
         "summary": fields.get("summary", ""),
@@ -205,6 +251,7 @@ def get_issue(issue_key: str) -> dict:
         "fix_versions": [v["name"] for v in fields.get("fixVersions", [])],
         "components": [c["name"] for c in fields.get("components", [])],
         "subtasks": subtasks,
+        "links": links,
         "comments": comments,
     }
 
@@ -220,6 +267,95 @@ def list_transitions(issue_key: str) -> list[dict]:
         {"id": t["id"], "name": t["name"]}
         for t in data.get("transitions", [])
     ]
+
+
+@mcp.tool()
+def get_issue_links(issue_key: str) -> list[dict]:
+    """
+    Get all linked issues for a Jira issue with their link type and current status.
+    Useful as a quick preview before calling get_issue_tree().
+    """
+    data = _get(f"/issue/{issue_key}?fields=issuelinks")
+    result = []
+    for lnk in data.get("fields", {}).get("issuelinks", []):
+        lt = lnk.get("type", {})
+        if "outwardIssue" in lnk:
+            linked = lnk["outwardIssue"]
+            label = lt.get("outward", lt.get("name", ""))
+            direction = "outward"
+        else:
+            linked = lnk.get("inwardIssue", {})
+            label = lt.get("inward", lt.get("name", ""))
+            direction = "inward"
+        result.append({
+            "type": lt.get("name", ""),
+            "direction": direction,
+            "label": label,
+            "key": linked.get("key", ""),
+            "summary": linked.get("fields", {}).get("summary", ""),
+            "status": linked.get("fields", {}).get("status", {}).get("name", ""),
+        })
+    return result
+
+
+def _expand_issue(issue_key: str, depth: int, max_depth: int, visited: set) -> dict:
+    """Recursive helper: fetch an issue and expand its links up to max_depth."""
+    if issue_key in visited:
+        return {
+            "key": issue_key,
+            "summary": "(already visited — cycle avoided)",
+            "links": [],
+        }
+    visited.add(issue_key)
+
+    data = _get(
+        f"/issue/{issue_key}?fields=summary,status,assignee,issuetype,priority,issuelinks"
+    )
+    fields = data.get("fields", {})
+    node: dict = {
+        "key": data["key"],
+        "summary": fields.get("summary", ""),
+        "status": fields.get("status", {}).get("name", ""),
+        "assignee": (fields.get("assignee") or {}).get("displayName", ""),
+        "issue_type": fields.get("issuetype", {}).get("name", ""),
+        "priority": (fields.get("priority") or {}).get("name", ""),
+        "links": [],
+    }
+
+    if depth < max_depth:
+        for lnk in fields.get("issuelinks", []):
+            lt = lnk.get("type", {})
+            if "outwardIssue" in lnk:
+                linked_raw = lnk["outwardIssue"]
+                label = lt.get("outward", lt.get("name", ""))
+                direction = "outward"
+            else:
+                linked_raw = lnk.get("inwardIssue", {})
+                label = lt.get("inward", lt.get("name", ""))
+                direction = "inward"
+            linked_key = linked_raw.get("key", "")
+            if linked_key:
+                child = _expand_issue(linked_key, depth + 1, max_depth, visited)
+                node["links"].append({
+                    "type": lt.get("name", ""),
+                    "direction": direction,
+                    "label": label,
+                    **child,
+                })
+
+    return node
+
+
+@mcp.tool()
+def get_issue_tree(issue_key: str, max_depth: int = 2) -> dict:
+    """
+    Recursively fetch a Jira issue and all linked issues up to max_depth levels.
+    max_depth=2 (default): root issue + direct links + their links.
+    max_depth=3: one level deeper (recommended maximum).
+    Cycle detection prevents infinite loops.
+    429 responses are handled automatically via Retry-After.
+    """
+    return _expand_issue(issue_key, 0, max_depth, set())
 
 
 # ---------------------------------------------------------------------------
@@ -240,25 +376,24 @@ def create_issue(
     Create a new Jira issue.
     issue_type: use the name from list_issue_types(), e.g. "Bug", "Story", "Task".
     assignee: Jira username (not display name).
-    labels: list of label strings.
     priority: "Highest", "High", "Medium", "Low", "Lowest".
     Returns key and URL of the created issue.
     """
-    fields: dict = {
+    issue_fields: dict = {
         "project": {"key": project_key},
         "summary": summary,
         "issuetype": {"name": issue_type},
     }
     if description:
-        fields["description"] = description
+        issue_fields["description"] = description
     if assignee:
-        fields["assignee"] = {"name": assignee}
+        issue_fields["assignee"] = {"name": assignee}
     if labels:
-        fields["labels"] = labels
+        issue_fields["labels"] = labels
     if priority:
-        fields["priority"] = {"name": priority}
+        issue_fields["priority"] = {"name": priority}
 
-    result = _post("/issue", {"fields": fields})
+    result = _post("/issue", {"fields": issue_fields})
     base = require_env("JIRA_URL").rstrip("/")
     return {
         "key": result.get("key", ""),
@@ -280,19 +415,19 @@ def update_issue(
     Update fields on an existing Jira issue. Only pass the fields you want to change.
     assignee: Jira username (not display name).
     """
-    fields: dict = {}
+    issue_fields: dict = {}
     if summary:
-        fields["summary"] = summary
+        issue_fields["summary"] = summary
     if description:
-        fields["description"] = description
+        issue_fields["description"] = description
     if assignee:
-        fields["assignee"] = {"name": assignee}
+        issue_fields["assignee"] = {"name": assignee}
     if labels is not None:
-        fields["labels"] = labels
+        issue_fields["labels"] = labels
     if priority:
-        fields["priority"] = {"name": priority}
+        issue_fields["priority"] = {"name": priority}
 
-    _put(f"/issue/{issue_key}", {"fields": fields})
+    _put(f"/issue/{issue_key}", {"fields": issue_fields})
     base = require_env("JIRA_URL").rstrip("/")
     return {
         "key": issue_key,
