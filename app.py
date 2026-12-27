@@ -8,7 +8,7 @@ from starlette.applications import Starlette
 
 from aha.connector import mcp as aha_mcp
 
-# from jira.connector import mcp as jira_mcp  # uncomment when ready
+from jira.connector import mcp as jira_mcp
 
 HOST = os.environ.get("MCP_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MCP_PORT", "8081"))
@@ -17,7 +17,7 @@ PORT = int(os.environ.get("MCP_PORT", "8081"))
 def build_app() -> Starlette:
     routes = []
     routes.extend(aha_mcp.sse_app().routes)
-    # routes.extend(jira_mcp.sse_app().routes)
+    routes.extend(jira_mcp.sse_app().routes)
     return Starlette(routes=routes)
 
 

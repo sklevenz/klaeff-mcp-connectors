@@ -15,4 +15,4 @@ dependencies = [
 klaeff-mcp = "app:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["aha", "shared"]
+packages = ["aha", "jira", "shared"]
