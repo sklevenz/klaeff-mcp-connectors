@@ -422,6 +422,7 @@ def update_feature(
 # Link tools (Aha! → Jira cross-system navigation)
 # ---------------------------------------------------------------------------
 
+
 def _jira_keys_from_integration_fields(fields: list) -> list[str]:
     """Extract Jira issue keys from Aha! integration_fields (native Jira integration)."""
     return [
@@ -439,9 +440,7 @@ def list_epic_links(epic_id: str) -> dict:
     in the Jira connector to traverse the full engineering ticket tree.
     """
     epic = _get(f"/epics/{epic_id}")["epic"]
-    jira_keys = _jira_keys_from_integration_fields(
-        epic.get("integration_fields", [])
-    )
+    jira_keys = _jira_keys_from_integration_fields(epic.get("integration_fields", []))
     return {
         "epic_id": epic_id,
         "reference_num": epic.get("reference_num", ""),
@@ -459,9 +458,7 @@ def list_feature_links(feature_id: str) -> dict:
     get_issue() or get_issue_tree() in the Jira connector.
     """
     feat = _get(f"/features/{feature_id}")["feature"]
-    jira_keys = _jira_keys_from_integration_fields(
-        feat.get("integration_fields", [])
-    )
+    jira_keys = _jira_keys_from_integration_fields(feat.get("integration_fields", []))
     requirements = [
         {
             "id": r["id"],

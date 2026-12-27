@@ -25,6 +25,7 @@ mcp = FastMCP(
 # HTTP helpers (with 429 / Retry-After handling)
 # ---------------------------------------------------------------------------
 
+
 def _headers() -> dict:
     return {
         "Authorization": f"Bearer {_token}",
@@ -34,9 +35,7 @@ def _headers() -> dict:
 
 
 def _get(path: str, _attempt: int = 0) -> dict:
-    req = urllib.request.Request(
-        f"{_base_url}{path}", headers=_headers(), method="GET"
-    )
+    req = urllib.request.Request(f"{_base_url}{path}", headers=_headers(), method="GET")
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             return json.loads(resp.read().decode())
@@ -88,6 +87,7 @@ def _put(path: str, payload: dict, _attempt: int = 0) -> dict:
 # ---------------------------------------------------------------------------
 # Read tools
 # ---------------------------------------------------------------------------
+
 
 @mcp.tool()
 def ping() -> str:
@@ -231,14 +231,16 @@ def get_issue(issue_key: str) -> dict:
             linked = lnk.get("inwardIssue", {})
             label = lt.get("inward", lt.get("name", ""))
             direction = "inward"
-        links.append({
-            "type": lt.get("name", ""),
-            "direction": direction,
-            "label": label,
-            "key": linked.get("key", ""),
-            "summary": linked.get("fields", {}).get("summary", ""),
-            "status": linked.get("fields", {}).get("status", {}).get("name", ""),
-        })
+        links.append(
+            {
+                "type": lt.get("name", ""),
+                "direction": direction,
+                "label": label,
+                "key": linked.get("key", ""),
+                "summary": linked.get("fields", {}).get("summary", ""),
+                "status": linked.get("fields", {}).get("status", {}).get("name", ""),
+            }
+        )
     return {
         "key": data["key"],
         "summary": fields.get("summary", ""),
@@ -263,10 +265,7 @@ def list_transitions(issue_key: str) -> list[dict]:
     Returns id and name. Pass the id to transition_issue() to change status.
     """
     data = _get(f"/issue/{issue_key}/transitions")
-    return [
-        {"id": t["id"], "name": t["name"]}
-        for t in data.get("transitions", [])
-    ]
+    return [{"id": t["id"], "name": t["name"]} for t in data.get("transitions", [])]
 
 
 @mcp.tool()
@@ -287,14 +286,16 @@ def get_issue_links(issue_key: str) -> list[dict]:
             linked = lnk.get("inwardIssue", {})
             label = lt.get("inward", lt.get("name", ""))
             direction = "inward"
-        result.append({
-            "type": lt.get("name", ""),
-            "direction": direction,
-            "label": label,
-            "key": linked.get("key", ""),
-            "summary": linked.get("fields", {}).get("summary", ""),
-            "status": linked.get("fields", {}).get("status", {}).get("name", ""),
-        })
+        result.append(
+            {
+                "type": lt.get("name", ""),
+                "direction": direction,
+                "label": label,
+                "key": linked.get("key", ""),
+                "summary": linked.get("fields", {}).get("summary", ""),
+                "status": linked.get("fields", {}).get("status", {}).get("name", ""),
+            }
+        )
     return result
 
 
@@ -336,12 +337,14 @@ def _expand_issue(issue_key: str, depth: int, max_depth: int, visited: set) -> d
             linked_key = linked_raw.get("key", "")
             if linked_key:
                 child = _expand_issue(linked_key, depth + 1, max_depth, visited)
-                node["links"].append({
-                    "type": lt.get("name", ""),
-                    "direction": direction,
-                    "label": label,
-                    **child,
-                })
+                node["links"].append(
+                    {
+                        "type": lt.get("name", ""),
+                        "direction": direction,
+                        "label": label,
+                        **child,
+                    }
+                )
 
     return node
 
@@ -361,6 +364,7 @@ def get_issue_tree(issue_key: str, max_depth: int = 2) -> dict:
 # ---------------------------------------------------------------------------
 # Write tools
 # ---------------------------------------------------------------------------
+
 
 @mcp.tool()
 def create_issue(
