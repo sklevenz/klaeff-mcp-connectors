@@ -19,8 +19,8 @@ built and maintained by **KLAEFF Soft** -- [klaeff.com](http://klaeff.com)
 
 | Connector | Path | Description | Version |
 |-----------|------|-------------|---------|
-| [aha](./aha/) | `/aha/sse` | Create and manage Epics and Features in Aha! | v1.5.0 |
-| [jira](./jira/) | `/jira/sse` | Read and write Jira issues, traverse linked tickets | v1.5.0 |
+| [aha](./aha/) | `/aha/sse` | Create and manage Epics and Features in Aha! | v1.5.1 |
+| [jira](./jira/) | `/jira/sse` | Read and write Jira issues, traverse linked tickets | v1.5.1 |
 
 ---
 
